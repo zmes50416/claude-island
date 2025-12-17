@@ -71,6 +71,51 @@ struct ProcessTreeBuilder: Sendable {
         return false
     }
 
+    /// Check if a process has zellij in its parent chain
+    nonisolated func isInZellij(pid: Int, tree: [Int: ProcessInfo]) -> Bool {
+        var current = pid
+        var depth = 0
+
+        while current > 1 && depth < 20 {
+            guard let info = tree[current] else { break }
+            if info.command.lowercased().contains("zellij") {
+                return true
+            }
+            current = info.ppid
+            depth += 1
+        }
+
+        return false
+    }
+
+    /// Check if a process is in any terminal multiplexer and return the type
+    nonisolated func getMultiplexerType(pid: Int, tree: [Int: ProcessInfo]) -> MultiplexerType? {
+        var current = pid
+        var depth = 0
+
+        while current > 1 && depth < 20 {
+            guard let info = tree[current] else { break }
+            let command = info.command.lowercased()
+
+            if command.contains("tmux") {
+                return .tmux
+            }
+            if command.contains("zellij") {
+                return .zellij
+            }
+
+            current = info.ppid
+            depth += 1
+        }
+
+        return nil
+    }
+
+    /// Check if a process is in any terminal multiplexer
+    nonisolated func isInMultiplexer(pid: Int, tree: [Int: ProcessInfo]) -> Bool {
+        getMultiplexerType(pid: pid, tree: tree) != nil
+    }
+
     /// Walk up the process tree to find the terminal app PID
     nonisolated func findTerminalPid(forProcess pid: Int, tree: [Int: ProcessInfo]) -> Int? {
         var current = pid

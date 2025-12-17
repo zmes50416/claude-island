@@ -7,6 +7,20 @@
 
 import Foundation
 
+/// Available terminal multiplexers
+enum MultiplexerType: String, CaseIterable {
+    case tmux = "tmux"
+    case zellij = "zellij"
+
+    /// Display name for UI
+    var displayName: String {
+        switch self {
+        case .tmux: return "tmux"
+        case .zellij: return "Zellij"
+        }
+    }
+}
+
 /// Available notification sounds
 enum NotificationSound: String, CaseIterable {
     case none = "None"
@@ -38,6 +52,7 @@ enum AppSettings {
 
     private enum Keys {
         static let notificationSound = "notificationSound"
+        static let multiplexer = "multiplexer"
     }
 
     // MARK: - Notification Sound
@@ -53,6 +68,22 @@ enum AppSettings {
         }
         set {
             defaults.set(newValue.rawValue, forKey: Keys.notificationSound)
+        }
+    }
+
+    // MARK: - Multiplexer
+
+    /// The preferred terminal multiplexer for session control
+    static var multiplexer: MultiplexerType {
+        get {
+            guard let rawValue = defaults.string(forKey: Keys.multiplexer),
+                  let multiplexer = MultiplexerType(rawValue: rawValue) else {
+                return .tmux // Default to tmux
+            }
+            return multiplexer
+        }
+        set {
+            defaults.set(newValue.rawValue, forKey: Keys.multiplexer)
         }
     }
 }
